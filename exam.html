@@ -338,6 +338,59 @@
         .copy-score-box .btn:hover {
             background: #16a085;
         }
+        .big-monkey-section {
+            margin-top: 40px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #fef9e7 0%, #fdebd0 100%);
+            border-radius: 30px;
+            border: 4px solid #e67e22;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(230, 126, 34, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+        .big-monkey-section .big-monkey {
+            font-size: 120px;
+            display: block;
+            animation: bigBounce 1.5s ease-in-out infinite;
+            filter: drop-shadow(0 8px 25px rgba(0,0,0,0.15));
+        }
+        .big-monkey-section .love-text {
+            font-size: 38px;
+            font-weight: 900;
+            background: linear-gradient(45deg, #e74c3c, #f39c12, #2ecc71, #3498db, #9b59b6);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbowMove 3s ease-in-out infinite;
+            margin-top: 10px;
+            letter-spacing: 3px;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .big-monkey-section .love-sub {
+            font-size: 18px;
+            color: #5d4037;
+            margin-top: 8px;
+            opacity: 0.8;
+        }
+        @keyframes bigBounce {
+            0%, 100% { transform: scale(1) rotate(-3deg); }
+            50% { transform: scale(1.1) rotate(3deg); }
+        }
+        @keyframes rainbowMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .big-monkey-section .sparkle {
+            font-size: 30px;
+            display: inline-block;
+            animation: sparkle 1.8s ease-in-out infinite;
+        }
+        @keyframes sparkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
         @media (max-width: 600px) {
             .container { padding: 15px; }
             .tabs { flex-direction: column; align-items: stretch; }
@@ -346,6 +399,8 @@
             .option-inputs { flex-direction: column; }
             .hope-section .text { font-size: 22px; }
             .hope-section .monkey { font-size: 56px; }
+            .big-monkey-section .big-monkey { font-size: 80px; }
+            .big-monkey-section .love-text { font-size: 28px; }
         }
     </style>
 </head>
@@ -357,7 +412,6 @@
         <button class="tab-btn" data-tab="adminTab">⚙️ پنل مدیریت</button>
     </div>
 
-    <!-- برگه آزمون -->
     <div id="examTab" class="tab-content active">
         <div class="info-bar">
             <span>📋 تعداد سوالات: <span id="totalQuestions">۰</span></span>
@@ -374,8 +428,6 @@
             <div id="score">--</div>
             <p style="margin-top:15px; font-size:18px;" id="status-text"></p>
             <button class="btn btn-primary" onclick="location.reload()">🔄 شروع مجدد</button>
-            
-            <!-- بخش کپی نمره برای ارسال به استاد -->
             <div class="copy-score-box" id="copyScoreBox">
                 <p>📤 برای ارسال نمره به استاد، روی دکمه زیر کلیک کنید:</p>
                 <div class="score-display" id="finalScoreDisplay">۰ از ۰</div>
@@ -383,14 +435,22 @@
                 <p style="font-size:13px; color:#7f8c8d; margin-top:8px;">پس از کپی، در پیام‌رسان برای استاد بچسبانید.</p>
             </div>
         </div>
+
         <div class="hope-section">
             <span class="monkey">🐒</span>
             <div class="text">به امید دانشگاه تهران</div>
             <div class="sub-text">🍀 آرزوی موفقیت برای همه شما عزیزان</div>
         </div>
+
+        <div class="big-monkey-section">
+            <span class="sparkle">✨</span>
+            <span class="big-monkey">🐒</span>
+            <span class="sparkle">✨</span>
+            <div class="love-text">❤️ عاشقتم میمون من ❤️</div>
+            <div class="love-sub">🍌 تو بهترینی! همیشه موفق و شاد باشی 🍌</div>
+        </div>
     </div>
 
-    <!-- برگه مدیریت (قفل‌شده با رمز ثابت 0025) -->
     <div id="adminTab" class="tab-content">
         <div class="lock-overlay" id="lockPanel">
             <span class="lock-icon">🔒</span>
@@ -443,9 +503,15 @@
 
 <script>
     // ============================================================
-    // رمز ثابت (هیچ‌کس حتی خود شما نمی‌تواند از داخل پنل تغییر دهد)
+    // 🔐 رمز ثابت
     // ============================================================
     const ADMIN_PASSWORD = '0025';
+
+    // ============================================================
+    // 🤖 اطلاعات بات تلگرام (با توکن و ایدی شما)
+    // ============================================================
+    const TELEGRAM_TOKEN = '8831300881:AAE9t8SNoLPy8pCpvrry9DNODQnyvZ7xD_U';
+    const CHAT_ID = '8257852480';
 
     // ============================================================
     // مدیریت داده‌ها
@@ -658,7 +724,37 @@
     }
 
     // ============================================================
-    // تصحیح آزمون + نمایش دکمه کپی نمره
+    // ارسال نتیجه به تلگرام
+    // ============================================================
+    function sendResultToTelegram(name, score, total, status) {
+        const message = `📊 *نتیجه آزمون*
+👤 نام: ${name || 'ناشناس'}
+🎯 نمره: ${score} از ${total}
+✅ وضعیت: ${status}
+📅 تاریخ: ${new Date().toLocaleDateString('fa-IR')}
+⏰ ساعت: ${new Date().toLocaleTimeString('fa-IR')}`;
+
+        fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_id: CHAT_ID,
+                text: message,
+                parse_mode: 'Markdown'
+            })
+        }).then(res => {
+            if (res.ok) {
+                console.log('✅ نتیجه به تلگرام ارسال شد.');
+            } else {
+                console.warn('⚠️ ارسال به تلگرام ناموفق بود.');
+            }
+        }).catch(err => {
+            console.warn('⚠️ خطا در ارسال به تلگرام:', err);
+        });
+    }
+
+    // ============================================================
+    // تصحیح آزمون + ارسال به تلگرام + کپی نمره
     // ============================================================
     submitBtn.addEventListener('click', function() {
         clearInterval(timerInterval);
@@ -688,6 +784,7 @@
             }
         });
 
+        const status = (score >= Math.ceil(total * 0.7)) ? '✅ قبول' : '❌ مردود';
         document.getElementById('score').textContent = `${score} از ${total}`;
         document.getElementById('totalScore').textContent = total;
         const statusText = document.getElementById('status-text');
@@ -697,6 +794,14 @@
         } else {
             statusText.innerHTML = '❌ بهتره دوباره مرور کنی. موفق باشی!';
             statusText.style.color = '#e74c3c';
+        }
+
+        // ---------- دریافت نام دانش‌آموز و ارسال به تلگرام ----------
+        const studentName = prompt('📝 لطفاً نام و نام خانوادگی خود را وارد کنید:', '');
+        if (studentName !== null && studentName.trim() !== '') {
+            sendResultToTelegram(studentName.trim(), score, total, status);
+        } else {
+            sendResultToTelegram('ناشناس', score, total, status);
         }
 
         // نمایش کادر کپی نمره
@@ -718,7 +823,6 @@
         navigator.clipboard.writeText(copyText).then(() => {
             alert('✅ نمره کپی شد! حالا می‌توانید در پیام‌رسان برای استاد بچسبانید.');
         }).catch(() => {
-            // روش جایگزین برای مرورگرهای قدیمی
             const textArea = document.createElement('textarea');
             textArea.value = copyText;
             document.body.appendChild(textArea);
