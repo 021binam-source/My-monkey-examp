@@ -63,7 +63,6 @@
             from { opacity: 0.5; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        /* قفل رمز */
         .lock-overlay {
             background: rgba(0,0,0,0.05);
             border-radius: 18px;
@@ -99,10 +98,6 @@
             font-weight: bold;
             margin-top: 10px;
             display: none;
-        }
-        .admin-locked .admin-box {
-            opacity: 0.5;
-            pointer-events: none;
         }
         .info-bar {
             display: flex;
@@ -323,6 +318,26 @@
         }
         .footer { text-align: center; margin-top: 20px; font-size: 13px; color: #95a5a6; }
         .empty-msg { color: #7f8c8d; font-size: 18px; padding: 20px; text-align: center; }
+        .copy-score-box {
+            background: #e8f8f5;
+            border: 2px solid #1abc9c;
+            border-radius: 16px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        .copy-score-box .score-display {
+            font-size: 32px;
+            font-weight: 900;
+            color: #1abc9c;
+        }
+        .copy-score-box .btn {
+            margin-top: 8px;
+            background: #1abc9c;
+        }
+        .copy-score-box .btn:hover {
+            background: #16a085;
+        }
         @media (max-width: 600px) {
             .container { padding: 15px; }
             .tabs { flex-direction: column; align-items: stretch; }
@@ -359,6 +374,14 @@
             <div id="score">--</div>
             <p style="margin-top:15px; font-size:18px;" id="status-text"></p>
             <button class="btn btn-primary" onclick="location.reload()">🔄 شروع مجدد</button>
+            
+            <!-- بخش کپی نمره برای ارسال به استاد -->
+            <div class="copy-score-box" id="copyScoreBox">
+                <p>📤 برای ارسال نمره به استاد، روی دکمه زیر کلیک کنید:</p>
+                <div class="score-display" id="finalScoreDisplay">۰ از ۰</div>
+                <button class="btn" id="copyScoreBtn">📋 کپی نمره</button>
+                <p style="font-size:13px; color:#7f8c8d; margin-top:8px;">پس از کپی، در پیام‌رسان برای استاد بچسبانید.</p>
+            </div>
         </div>
         <div class="hope-section">
             <span class="monkey">🐒</span>
@@ -367,20 +390,17 @@
         </div>
     </div>
 
-    <!-- برگه مدیریت (قفل‌شده با رمز) -->
+    <!-- برگه مدیریت (قفل‌شده با رمز ثابت 0025) -->
     <div id="adminTab" class="tab-content">
-        <!-- بخش قفل رمز -->
         <div class="lock-overlay" id="lockPanel">
             <span class="lock-icon">🔒</span>
             <p style="font-size:18px; font-weight:bold; color:#2c3e50;">برای دسترسی به پنل مدیریت، رمز را وارد کنید</p>
-            <input type="password" id="passwordInput" placeholder="رمز پیش‌فرض: 1234" maxlength="10">
+            <input type="password" id="passwordInput" placeholder="رمز را وارد کنید" maxlength="10">
             <br>
             <button class="btn btn-primary" id="unlockBtn">🔓 باز کردن پنل</button>
             <div class="lock-error" id="lockError">❌ رمز اشتباه است! دوباره تلاش کنید.</div>
-            <p style="margin-top:10px; font-size:13px; color:#7f8c8d;">رمز پیش‌فرض: 1234 (قابل تغییر در پنل)</p>
         </div>
 
-        <!-- بخش‌های مدیریت (در ابتدا مخفی) -->
         <div id="adminContent" style="display:none;">
             <div class="admin-box">
                 <h3>⏱️ تنظیمات زمان آزمون</h3>
@@ -415,15 +435,7 @@
                 <h3>📋 لیست سوالات (برای ویرایش یا حذف کلیک کنید)</h3>
                 <div id="adminQuestionsList"></div>
             </div>
-            <div class="admin-box">
-                <h3>🔑 تغییر رمز مدیریت</h3>
-                <div class="form-group">
-                    <label>رمز جدید:</label>
-                    <input type="text" id="newPasswordInput" placeholder="رمز جدید را وارد کنید" maxlength="10">
-                    <button class="btn btn-warning btn-sm" id="changePasswordBtn">تغییر رمز</button>
-                </div>
-            </div>
-            <p style="color:#95a5a6; font-size:13px;">توجه: تمام تغییرات به‌طور خودکار در مرورگر شما ذخیره می‌شوند.</p>
+            <p style="color:#95a5a6; font-size:13px;">🔒 رمز مدیریت ثابت است و قابل تغییر نیست.</p>
         </div>
     </div>
     <div class="footer">طراحی شده با ❤️ - داده‌ها در مرورگر شما ذخیره می‌شوند</div>
@@ -431,25 +443,14 @@
 
 <script>
     // ============================================================
-    // مدیریت رمز و داده‌ها
+    // رمز ثابت (هیچ‌کس حتی خود شما نمی‌تواند از داخل پنل تغییر دهد)
+    // ============================================================
+    const ADMIN_PASSWORD = '0025';
+
+    // ============================================================
+    // مدیریت داده‌ها
     // ============================================================
     const STORAGE_KEY = 'myExamData';
-    const PASSWORD_KEY = 'adminPassword';
-
-    function getDefaultPassword() {
-        return '1234';
-    }
-
-    function loadPassword() {
-        const stored = localStorage.getItem(PASSWORD_KEY);
-        return stored || getDefaultPassword();
-    }
-
-    function savePassword(pwd) {
-        localStorage.setItem(PASSWORD_KEY, pwd);
-    }
-
-    let adminPassword = loadPassword();
 
     function getDefaultData() {
         return {
@@ -550,7 +551,6 @@
             list.appendChild(item);
         });
 
-        // رویدادها
         document.querySelectorAll('.delete-btn').forEach(btn => {
             btn.addEventListener('click', function() {
                 const idx = parseInt(this.dataset.index);
@@ -627,6 +627,7 @@
         timeLeft = appData.timerMinutes * 60;
         updateTimerText();
         resultBox.style.display = 'none';
+        document.getElementById('copyScoreBox').style.display = 'none';
         document.querySelectorAll('input[type="radio"]').forEach(inp => inp.disabled = false);
         submitBtn.disabled = false;
         document.querySelectorAll('.question').forEach(q => {
@@ -657,7 +658,7 @@
     }
 
     // ============================================================
-    // تصحیح آزمون
+    // تصحیح آزمون + نمایش دکمه کپی نمره
     // ============================================================
     submitBtn.addEventListener('click', function() {
         clearInterval(timerInterval);
@@ -698,6 +699,10 @@
             statusText.style.color = '#e74c3c';
         }
 
+        // نمایش کادر کپی نمره
+        document.getElementById('finalScoreDisplay').textContent = `${score} از ${total}`;
+        document.getElementById('copyScoreBox').style.display = 'block';
+
         document.querySelectorAll('input[type="radio"]').forEach(input => input.disabled = true);
         submitBtn.disabled = true;
         resultBox.style.display = 'block';
@@ -705,7 +710,27 @@
     });
 
     // ============================================================
-    // مدیریت رمز
+    // دکمه کپی نمره
+    // ============================================================
+    document.getElementById('copyScoreBtn').addEventListener('click', function() {
+        const scoreText = document.getElementById('finalScoreDisplay').textContent;
+        const copyText = `📊 نمره من در آزمون: ${scoreText}`;
+        navigator.clipboard.writeText(copyText).then(() => {
+            alert('✅ نمره کپی شد! حالا می‌توانید در پیام‌رسان برای استاد بچسبانید.');
+        }).catch(() => {
+            // روش جایگزین برای مرورگرهای قدیمی
+            const textArea = document.createElement('textarea');
+            textArea.value = copyText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            alert('✅ نمره کپی شد!');
+        });
+    });
+
+    // ============================================================
+    // مدیریت رمز (ثابت 0025)
     // ============================================================
     const lockPanel = document.getElementById('lockPanel');
     const adminContent = document.getElementById('adminContent');
@@ -714,11 +739,11 @@
     const lockError = document.getElementById('lockError');
 
     function checkPassword(input) {
-        if (input === adminPassword) {
+        if (input === ADMIN_PASSWORD) {
             lockPanel.style.display = 'none';
             adminContent.style.display = 'block';
             lockError.style.display = 'none';
-            renderAdmin(); // رندر لیست سوالات بعد از باز شدن
+            renderAdmin();
             return true;
         } else {
             lockError.style.display = 'block';
@@ -736,23 +761,6 @@
         if (e.key === 'Enter') {
             checkPassword(this.value);
         }
-    });
-
-    // تغییر رمز
-    document.getElementById('changePasswordBtn').addEventListener('click', function() {
-        const newPwd = document.getElementById('newPasswordInput').value.trim();
-        if (!newPwd) {
-            alert('لطفاً رمز جدید را وارد کنید.');
-            return;
-        }
-        if (newPwd.length < 4) {
-            alert('رمز باید حداقل ۴ کاراکتر باشد.');
-            return;
-        }
-        adminPassword = newPwd;
-        savePassword(newPwd);
-        document.getElementById('newPasswordInput').value = '';
-        alert(`✅ رمز مدیریت با موفقیت به "${newPwd}" تغییر یافت.`);
     });
 
     // ============================================================
@@ -805,14 +813,12 @@
             document.getElementById(tabId).classList.add('active');
 
             if (tabId === 'adminTab') {
-                // اگر پنل قبلاً باز نشده، قفل را نشان بده
                 if (lockPanel.style.display !== 'none' && adminContent.style.display !== 'block') {
                     lockPanel.style.display = 'block';
                     adminContent.style.display = 'none';
                     passwordInput.value = '';
                     lockError.style.display = 'none';
                 }
-                // اگر قبلاً باز شده، فقط رندر کن
                 if (adminContent.style.display === 'block') {
                     renderAdmin();
                 }
@@ -830,7 +836,6 @@
     if (document.getElementById('examTab').classList.contains('active')) startTimer();
     window.addEventListener('beforeunload', () => clearInterval(timerInterval));
 
-    // اگر برگه مدیریت فعال بود، قفل نمایش داده شود
     if (document.getElementById('adminTab').classList.contains('active')) {
         lockPanel.style.display = 'block';
         adminContent.style.display = 'none';
